@@ -44,6 +44,11 @@ When the deck and both hands run out, the higher total wins.
 
 *Status: v0.2 — rules are settling through playtesting. Feedback welcome.*
 
+### GitHub Pages
+
+[GitHub Pages](https://eijwat.github.io/korokoro_boardgame/)
+
+
 ---
 
 ## 日本語
@@ -83,3 +88,7 @@ When the deck and both hands run out, the higher total wins.
 - 自己完結の単一HTMLファイル——共有も公開も簡単
 
 *現在 v0.2 — プレイテストでルールを調整中。感想歓迎です。*
+
+### GitHub Pages
+
+[GitHub Pages](https://eijwat.github.io/korokoro_boardgame/)
