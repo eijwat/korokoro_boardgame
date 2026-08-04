@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>KOROKORO ころころ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a181d; --panel:#211f25; --card:#0d0c0f; --card-edge:#35323c;
+  --ivory:#f2efe6; --dim:#8f8a94; --faint:#4a4650;
+  --shu:#e0492f; --shu-soft:#e0492f66;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ivory);
+  font-family:"Zen Kaku Gothic New",sans-serif;
+  display:flex; flex-direction:column; align-items:center;
+  min-height:100vh; user-select:none;
+}
+header{
+  width:100%; max-width:460px; display:flex; align-items:baseline;
+  gap:10px; padding:14px 14px 6px;
+}
+#logo{display:flex; align-items:baseline; gap:7px; margin-right:auto}
+#logo .latin{font-weight:700; letter-spacing:.1em; font-size:19px}
+#logo .kana{font-family:"Shippori Mincho",serif; font-size:13px; color:var(--shu)}
+button.flat{
+  background:none; border:1px solid var(--faint); color:var(--dim);
+  font-family:inherit; font-size:12px; padding:5px 10px; border-radius:7px; cursor:pointer;
+}
+button.flat:active{border-color:var(--ivory); color:var(--ivory)}
+#scorebar{width:100%; max-width:460px; display:flex; gap:8px; padding:4px 14px}
+.chip{
+  flex:1; background:var(--panel); border-radius:10px; padding:7px 10px;
+  display:flex; align-items:center; gap:8px; border:1px solid transparent;
+  transition:border-color .25s;
+}
+.chip.turn{border-color:var(--shu-soft)}
+.chip .who{font-size:11px; color:var(--dim)}
+.chip .pts{font-size:19px; font-weight:700; margin-left:auto}
+.chip .pts small{font-size:10px; font-weight:400; color:var(--dim)}
+.chip .dice{display:flex; gap:3px; flex-wrap:wrap; max-width:96px}
+.mini-die{width:11px; height:11px; border-radius:3px; background:var(--card); border:1px solid var(--card-edge); position:relative}
+.mini-die::after{content:""; position:absolute; inset:0; margin:auto; width:3px; height:3px; border-radius:50%; background:var(--shu)}
+#infobar{width:100%; max-width:460px; padding:2px 16px; font-size:11px; color:var(--dim); display:flex; justify-content:space-between}
+#status{
+  width:100%; max-width:460px; padding:6px 16px 2px; min-height:30px;
+  font-size:13px; color:var(--ivory);
+}
+#status .accent{color:var(--shu); font-weight:700}
+#board-wrap{padding:8px 0 4px}
+svg#board{display:block; touch-action:manipulation}
+#hand-area{width:100%; max-width:460px; padding:6px 14px 20px}
+#hand-row{display:flex; gap:12px; justify-content:center}
+.hcard{
+  width:60px; height:60px; border-radius:11px; background:var(--card);
+  border:1.5px solid var(--card-edge); cursor:pointer; position:relative;
+  transition:transform .12s, border-color .12s, box-shadow .12s;
+}
+.hcard.sel{border-color:var(--ivory); transform:translateY(-7px); box-shadow:0 7px 14px #0007}
+.hcard svg{position:absolute; inset:0}
+.modal-bg{
+  position:fixed; inset:0; background:#000a; display:flex;
+  align-items:center; justify-content:center; z-index:20; padding:16px;
+}
+.hidden{display:none!important}
+.modal{
+  background:var(--panel); border-radius:16px; padding:22px;
+  max-width:430px; width:100%; max-height:82vh; overflow-y:auto;
+  font-size:13.5px; line-height:1.75; color:var(--ivory);
+}
+.modal h2{font-size:17px; margin-bottom:10px}
+.modal h2 .kana{font-family:"Shippori Mincho",serif; color:var(--shu); font-size:14px; margin-left:6px}
+.modal h3{font-size:13.5px; margin:14px 0 4px; color:var(--shu)}
+.modal p,.modal li{color:#d8d5cc}
+.modal ul{padding-left:19px}
+.modal .pathfig{display:flex; justify-content:center; margin:10px 0 2px}
+.close-row{text-align:right; margin-top:14px}
+#mode-card,#result-card{
+  background:var(--panel); border-radius:16px; padding:28px 24px; text-align:center;
+  width:100%; max-width:340px;
+}
+#mode-card h2,#result-card h2{font-size:18px; margin-bottom:6px}
+#mode-card p{font-size:12px; color:var(--dim); margin-bottom:16px}
+#mode-card button, #result-card button{margin:5px 4px; font-size:14px; padding:9px 18px}
+#result-detail{font-size:13px; color:var(--dim); margin:8px 0 14px; line-height:1.7}
+.pop{
+  position:fixed; pointer-events:none; z-index:30; font-weight:700; font-size:22px;
+  color:var(--shu); text-shadow:0 1px 6px #000c;
+  animation:popup 1.6s ease-out forwards;
+}
+@keyframes popup{
+  0%{opacity:0; transform:translate(-50%,0) scale(.6)}
+  18%{opacity:1; transform:translate(-50%,-14px) scale(1.12)}
+  70%{opacity:1; transform:translate(-50%,-30px) scale(1)}
+  100%{opacity:0; transform:translate(-50%,-48px) scale(1)}
+}
+@media (prefers-reduced-motion: reduce){
+  .pop{animation-duration:.7s}
+  .hcard{transition:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div id="logo"><span class="latin">KOROKORO</span><span class="kana">ころころ</span></div>
+  <button class="flat" id="btn-lang">EN</button>
+  <button class="flat" id="btn-rules">ルール</button>
+  <button class="flat" id="btn-new">新規</button>
+</header>
+<div id="scorebar">
+  <div class="chip" id="chip-0"><span class="who" id="who-0"></span><span class="dice" id="dice-0"></span><span class="pts"><b id="pts-0">0</b><small id="ptl-0"></small></span></div>
+  <div class="chip" id="chip-1"><span class="who" id="who-1"></span><span class="dice" id="dice-1"></span><span class="pts"><b id="pts-1">0</b><small id="ptl-1"></small></span></div>
+</div>
+<div id="infobar"><span id="deck-info"></span><span></span></div>
+<div id="status"><span id="status-text"></span></div>
+<div id="board-wrap"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div id="hand-area"><div id="hand-row"></div></div>
+
+<div class="modal-bg hidden" id="rules-modal">
+  <div class="modal">
+    <div id="rules-body"></div>
+    <div class="close-row"><button class="flat" id="btn-rules-close">閉じる</button></div>
+  </div>
+</div>
+<div class="modal-bg hidden" id="mode-modal">
+  <div id="mode-card">
+    <h2>KOROKORO <span style="font-family:'Shippori Mincho',serif;color:var(--shu);font-size:14px">ころころ</span></h2>
+    <p id="mode-tag"></p>
+    <div>
+      <button class="flat" id="btn-mode-cpu"></button>
+      <button class="flat" id="btn-mode-2p"></button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg hidden" id="result-modal">
+  <div id="result-card">
+    <h2 id="result-title"></h2>
+    <p id="result-detail"></p>
+    <button class="flat" id="btn-again"></button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* KOROKORO core engine — ordered 1..6 path detection */
+'use strict';
+
+const ck = (x, y) => x + ',' + y;
+function neighborsOf(k) {
+  const [x, y] = k.split(',').map(Number);
+  return [ck(x + 1, y), ck(x - 1, y), ck(x, y - 1), ck(x, y + 1)];
+}
+const matches = (v, want) => v === 0 || v === want;
+
+/* all chains extending from key toward dir (+1 up to 6 / -1 down to 1), excluding key itself.
+   Each chain is an array of keys ordered outward. */
+function chains(board, key, val, dir, used) {
+  const nextVal = val + dir;
+  if (nextVal < 1 || nextVal > 6) return [[]];
+  const out = [];
+  for (const nk of neighborsOf(key)) {
+    if (used.has(nk) || !board.has(nk)) continue;
+    if (!matches(board.get(nk), nextVal)) continue;
+    used.add(nk);
+    for (const rest of chains(board, nk, nextVal, dir, used)) out.push([nk, ...rest]);
+    used.delete(nk);
+  }
+  return out.filter(c => {
+    const endVal = val + dir * c.length;
+    return dir > 0 ? endVal === 6 : endVal === 1;
+  });
+}
+/* partial chains (any length) for potential */
+function chainsPartial(board, key, val, dir, used) {
+  const nextVal = val + dir;
+  const out = [[]];
+  if (nextVal < 1 || nextVal > 6) return out;
+  for (const nk of neighborsOf(key)) {
+    if (used.has(nk) || !board.has(nk)) continue;
+    if (!matches(board.get(nk), nextVal)) continue;
+    used.add(nk);
+    for (const rest of chainsPartial(board, nk, nextVal, dir, used)) out.push([nk, ...rest]);
+    used.delete(nk);
+  }
+  return out;
+}
+
+function isStraight(keys) {
+  const pts = keys.map(k => k.split(',').map(Number));
+  return pts.every(p => p[0] === pts[0][0]) || pts.every(p => p[1] === pts[0][1]);
+}
+
+/* completions through cell k: ordered paths c1..c6 with values 1..6 (0 = wild) */
+function findCompletions(board, k) {
+  if (!board.has(k)) return [];
+  const v = board.get(k);
+  const positions = v === 0 ? [1, 2, 3, 4, 5, 6] : [v];
+  const seen = new Set();
+  const out = [];
+  for (const p of positions) {
+    const used = new Set([k]);
+    const downs = chains(board, k, p, -1, used);
+    const ups = chains(board, k, p, +1, used);
+    for (const d of downs) {
+      for (const u of ups) {
+        if (d.some(x => u.includes(x))) continue;
+        const keys = [...d.slice().reverse(), k, ...u];
+        if (keys.length !== 6) continue;
+        const id = keys.join('|');
+        const idR = keys.slice().reverse().join('|');
+        if (seen.has(id) || seen.has(idR)) continue;
+        seen.add(id);
+        let blanks = 0;
+        const assign = new Map();
+        keys.forEach((kk, i) => {
+          if (board.get(kk) === 0) { blanks++; assign.set(kk, i + 1); }
+        });
+        const straight = isStraight(keys);
+        let points = 1;
+        if (blanks === 0) points++;
+        if (straight) points++;
+        out.push({ keys, points, blanks, straight, assign });
+      }
+    }
+  }
+  out.sort((a, b) => b.points - a.points || a.blanks - b.blanks);
+  return out;
+}
+
+/* for threat scans: empty cell k, candidate values -> best completion points */
+function completionsByValue(board, k, values) {
+  const out = new Map();
+  for (const v of values) {
+    board.set(k, v);
+    const comps = findCompletions(board, k);
+    board.delete(k);
+    if (comps.length) out.set(v, comps[0].points);
+  }
+  return out;
+}
+
+/* longest consistent run through k (gradient for AI), capped at 5 */
+function runPotential(board, k) {
+  const v = board.get(k);
+  if (v === undefined) return 0;
+  const positions = v === 0 ? [1, 2, 3, 4, 5, 6] : [v];
+  let best = 1;
+  for (const p of positions) {
+    const used = new Set([k]);
+    const downs = chainsPartial(board, k, p, -1, used);
+    const ups = chainsPartial(board, k, p, +1, used);
+    let dmax = 0, umax = 0;
+    for (const d of downs) if (d.length > dmax) dmax = d.length;
+    for (const u of ups) if (u.length > umax) umax = u.length;
+    // conservative: ignore rare down/up overlap; potential is a heuristic
+    const len = Math.min(6, dmax + umax + 1);
+    if (len > best) best = len;
+  }
+  return Math.min(best, 5);
+}
+
+
+'use strict';
+
+
+function makeAI(Eng) {
+  const { ck, findCompletions, completionsByValue, runPotential } = Eng;
+
+  function legalCells(board, B) {
+    if (board.size === 0) return [{ x: B.cx, y: B.cy }];
+    const cells = [], seen = new Set();
+    for (const k of board.keys()) {
+      const [x, y] = k.split(',').map(Number);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, nk = ck(nx, ny);
+        if (nx < 0 || ny < 0 || nx >= B.w || ny >= B.h) continue;
+        if (board.has(nk) || seen.has(nk)) continue;
+        seen.add(nk);
+        cells.push({ x: nx, y: ny });
+      }
+    }
+    return cells;
+  }
+
+  function threats(board, values, B, px, py) {
+    let best = 0, spots = 0;
+    for (const c of legalCells(board, B)) {
+      if (Math.abs(c.x - px) + Math.abs(c.y - py) > 7) continue;
+      const byVal = completionsByValue(board, ck(c.x, c.y), values);
+      let cellBest = 0;
+      for (const p of byVal.values()) if (p > cellBest) cellBest = p;
+      if (cellBest > 0) { spots++; if (cellBest > best) best = cellBest; }
+    }
+    return [best, spots];
+  }
+
+  function aiChooseMove(board, hand, poolCounts, B) {
+    const cells = legalCells(board, B);
+    if (!cells.length || !hand.length) return null;
+    const distinct = [...new Set(hand)];
+    const oppValues = [...poolCounts.keys()].filter(v => poolCounts.get(v) > 0);
+    const cand = [];
+    for (const c of cells) {
+      const k = ck(c.x, c.y);
+      const byVal = completionsByValue(board, k, distinct);
+      for (const v of distinct) {
+        board.set(k, v);
+        const pot = runPotential(board, k);
+        board.delete(k);
+        const gain = byVal.get(v) || 0;
+        let adj = 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+          if (board.has(ck(c.x + dx, c.y + dy))) adj++;
+        const centerD = Math.abs(c.x - B.cx) + Math.abs(c.y - B.cy);
+        const blankPenalty = (v === 0 && gain === 0) ? 0.9 : 0;
+        const pos = adj * 0.2 - centerD * 0.04 - blankPenalty;
+        cand.push({ v, c, gain, pot, pos, pre: gain * 10 + pot * 0.8 + pos + Math.random() * 0.25 });
+      }
+    }
+    cand.sort((a, b) => b.pre - a.pre);
+    const K = Math.min(8, cand.length);
+    let best = null;
+    for (let i = 0; i < K; i++) {
+      const m = cand[i];
+      const k = ck(m.c.x, m.c.y);
+      board.set(k, m.v);
+      let removed = null;
+      if (m.gain) {
+        const comps = findCompletions(board, k);
+        if (comps.length) {
+          removed = [];
+          for (const kk of comps[0].keys) { removed.push([kk, board.get(kk)]); board.delete(kk); }
+        }
+      }
+      const [oppT] = threats(board, oppValues, B, m.c.x, m.c.y);
+      const rem = hand.slice(); rem.splice(hand.indexOf(m.v), 1);
+      const [myT, mySpots] = threats(board, [...new Set(rem)], B, m.c.x, m.c.y);
+      if (removed) for (const [kk, vv] of removed) board.set(kk, vv);
+      board.delete(k);
+      m.v2 = m.gain * 10 - oppT * 6.5 + myT * 1.8 + (mySpots >= 2 ? 2.2 : 0)
+           + m.pot * 0.8 + m.pos + Math.random() * 0.25;
+      if (!best || m.v2 > best.v2) best = m;
+    }
+    if (!best) best = cand[0];
+    return { hi: hand.indexOf(best.v), value: best.v, cell: best.c };
+  }
+
+  return { legalCells, aiChooseMove, threats };
+}
+
+
+const AI = makeAI({ ck, findCompletions, completionsByValue, runPotential });
+
+
+/* ================= i18n ================= */
+const I18N = {
+  ja: {
+    rules:'ルール', newgame:'新規', close:'とじる', langBtn:'EN', again:'もう一度あそぶ',
+    you:'あなた', cpu:'CPU', p1:'先手', p2:'後手', pts:'点',
+    modeTag:'1→2→3→4→5→6 の道をつなげて、サイコロを転がそう',
+    modeCpu:'CPU戦', mode2p:'2人対戦',
+    deckInfo: n => '山札 ' + n,
+    statusStart:'手札を選んで、光るマスに置いてください',
+    statusYourTurn:'あなたの番です',
+    statusTurnOf: p => p + 'の番です',
+    statusPickFirst:'先に手札を選んでください',
+    statusThinking:'CPUが考えています…',
+    statusCpuPlaced:'CPUがカードを置きました',
+    statusPass: p => p + 'は置ける場所がなく、パスしました',
+    folded: (p, pts) => '<span class="accent">サイコロが転がった!</span> ' + p + 'が' + pts + '点獲得',
+    bonusNoBlank:'無印なし+1',
+    bonusStraight:'一直線+1',
+    resultWin:'あなたの勝ち!', resultLose:'CPUの勝ち', resultDraw:'引き分け',
+    resultWinP: p => p + 'の勝ち!',
+    resultDetail:(a,b,pa,pb,da,db)=> a+' '+pa+'点('+da+'個) ― '+b+' '+pb+'点('+db+'個)',
+    rulesHTML:
+      '<h2>KOROKORO<span class="kana">ころころ</span> ルール</h2>'
+      +'<p>カードはサイコロの目。<b>1→2→3→4→5→6</b>の順に隣どうしでつながる道ができたら、サイコロがその道を転がり抜けます。</p>'
+      +'<h3>手番</h3>'
+      +'<ul><li>山札40枚(1〜6が各6枚、無印4枚)。手札は3枚。</li>'
+      +'<li>交代で1枚を7×7の盤へ。最初は中央、以降はカードと辺で接する空きマスに置き、山札から1枚補充します。</li></ul>'
+      +'<h3>サイコロの完成</h3>'
+      +'<ul><li>いま置いたカードを通って、<b>1の隣に2、2の隣に3…6まで</b>一本の道がつながったら完成!道は自由に曲がってOK、同じカードを2回通るのはダメ。</li>'
+      +'<li><b>無印は足りない目に化けます。</b></li>'
+      +'<li>完成した6枚は盤から消え、置いた人のものになります。判定は自動です。</li></ul>'
+      +'<div class="pathfig">__PATHFIG__</div>'
+      +'<p style="text-align:center;font-size:11px;color:var(--dim)">曲がった道の例。1から6まで隣どうしでつながっている</p>'
+      +'<h3>得点</h3>'
+      +'<ul><li>完成1個 = 1点</li><li>無印を使わず完成 = +1点</li><li>道が一直線 = +1点</li></ul>'
+      +'<h3>終了</h3>'
+      +'<p>山札と両者の手札が尽きたら終了。合計点の多い方が勝ちです。</p>'
+      +'<h3>ヒント</h3>'
+      +'<p>「あと1枚で完成」の道を相手に渡さないこと。5まで通った道は、6を持つ誰かのごちそうです。盤は7×7しかなく、サイコロが転がったあとの空き地も次の戦場になります。</p>'
+  },
+  en: {
+    rules:'Rules', newgame:'New', close:'Close', langBtn:'日本語', again:'Play again',
+    you:'You', cpu:'CPU', p1:'Player 1', p2:'Player 2', pts:'pts',
+    modeTag:'Chain 1→2→3→4→5→6 and let the die roll',
+    modeCpu:'vs CPU', mode2p:'2 players',
+    deckInfo: n => 'Deck ' + n,
+    statusStart:'Pick a card, then tap a glowing cell',
+    statusYourTurn:'Your turn',
+    statusTurnOf: p => p + "'s turn",
+    statusPickFirst:'Select a card from your hand first',
+    statusThinking:'CPU is thinking…',
+    statusCpuPlaced:'CPU placed a card',
+    statusPass: p => p + ' had no legal cell and passed',
+    folded: (p, pts) => '<span class="accent">The die rolls!</span> ' + p + ' scores ' + pts,
+    bonusNoBlank:'no blank +1',
+    bonusStraight:'straight line +1',
+    resultWin:'You win!', resultLose:'CPU wins', resultDraw:'Draw',
+    resultWinP: p => p + ' wins!',
+    resultDetail:(a,b,pa,pb,da,db)=> a+' '+pa+'pts ('+da+' dice) — '+b+' '+pb+'pts ('+db+' dice)',
+    rulesHTML:
+      '<h2>KOROKORO<span class="kana">ころころ</span> Rules</h2>'
+      +'<p>Every card is a die face. Build a road where <b>1→2→3→4→5→6</b> sit side by side in order — and the die rolls down it. <i>Korokoro</i> is the Japanese sound of something small rolling along.</p>'
+      +'<h3>Your turn</h3>'
+      +'<ul><li>Shared deck of 40 cards (six each of 1–6, plus 4 blanks). You hold 3.</li>'
+      +'<li>Take turns placing one card on the 7×7 board: the first goes in the center, then any empty cell edge-adjacent to a card. Draw one afterwards.</li></ul>'
+      +'<h3>Rolling a die</h3>'
+      +'<ul><li>If a road runs through the card you just placed — <b>a 2 next to the 1, a 3 next to that 2… all the way to 6</b> — the die is complete! The road may bend freely, but may not visit a card twice.</li>'
+      +'<li><b>A blank becomes whatever pip is missing.</b></li>'
+      +'<li>The six cards leave the board and are yours. Detection is automatic.</li></ul>'
+      +'<div class="pathfig">__PATHFIG__</div>'
+      +'<p style="text-align:center;font-size:11px;color:var(--dim)">A bent road: 1 through 6, each adjacent to the next</p>'
+      +'<h3>Scoring</h3>'
+      +'<ul><li>Each die = 1 pt</li><li>Rolled without using a blank = +1 pt</li><li>The road is a straight line = +1 pt</li></ul>'
+      +'<h3>Game end</h3>'
+      +'<p>When the deck and both hands are empty, the higher total wins.</p>'
+      +'<h3>Tip</h3>'
+      +'<p>Never hand your opponent a road that is one card from rolling — a chain up to 5 is a feast for whoever holds a 6. The board is only 7×7, and the empty ground a die leaves behind is the next battlefield.</p>'
+  }
+};
+let lang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ja').slice(0, 2) === 'ja' ? 'ja' : 'en';
+function T() { return I18N[lang]; }
+
+/* ================= constants / state ================= */
+const B = { w: 7, h: 7, cx: 3, cy: 3 };
+const CELL = 52, PAD = 6;
+const SVGNS = 'http://www.w3.org/2000/svg';
+let mode = 'cpu';
+let deck, hands, board, scores, diceWon, turn, selIdx, gameOver, busy;
+
+function playerName(i) {
+  if (mode === 'cpu') return i === 0 ? T().you : T().cpu;
+  return i === 0 ? T().p1 : T().p2;
+}
+
+function buildDeck() {
+  const d = [];
+  for (let v = 1; v <= 6; v++) for (let i = 0; i < 6; i++) d.push(v);
+  for (let i = 0; i < 4; i++) d.push(0);
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+
+function newGame() {
+  deck = buildDeck();
+  hands = [[], []];
+  for (let i = 0; i < 3; i++) { hands[0].push(deck.pop()); hands[1].push(deck.pop()); }
+  board = new Map();
+  scores = [0, 0]; diceWon = [0, 0];
+  turn = 0; selIdx = -1; gameOver = false; busy = false;
+  setStatusHTML(T().statusStart);
+  renderAll();
+}
+
+/* ================= pip drawing ================= */
+const PIPS = {
+  1: [[.5, .5]],
+  2: [[.3, .3], [.7, .7]],
+  3: [[.27, .27], [.5, .5], [.73, .73]],
+  4: [[.3, .3], [.7, .3], [.3, .7], [.7, .7]],
+  5: [[.3, .3], [.7, .3], [.5, .5], [.3, .7], [.7, .7]],
+  6: [[.33, .26], [.33, .5], [.33, .74], [.67, .26], [.67, .5], [.67, .74]]
+};
+function drawFace(g, x, y, s, v, opts) {
+  opts = opts || {};
+  const rect = document.createElementNS(SVGNS, 'rect');
+  rect.setAttribute('x', x); rect.setAttribute('y', y);
+  rect.setAttribute('width', s); rect.setAttribute('height', s);
+  rect.setAttribute('rx', s * .18);
+  rect.setAttribute('fill', 'var(--card)');
+  rect.setAttribute('stroke', opts.stroke || 'var(--card-edge)');
+  rect.setAttribute('stroke-width', opts.sw || 1.2);
+  g.appendChild(rect);
+  const r = s * .09;
+  if (v === 0) {
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('cx', x + s / 2); c.setAttribute('cy', y + s / 2);
+    c.setAttribute('r', r * 1.15);
+    c.setAttribute('fill', 'none');
+    c.setAttribute('stroke', opts.pip || 'var(--faint)');
+    c.setAttribute('stroke-width', 1.3);
+    c.setAttribute('stroke-dasharray', '2.5 2.5');
+    g.appendChild(c);
+    return;
+  }
+  const pipFill = opts.pip || (v === 1 ? 'var(--shu)' : 'var(--ivory)');
+  for (const [px, py] of PIPS[v]) {
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('cx', x + px * s); c.setAttribute('cy', y + py * s);
+    c.setAttribute('r', v === 1 ? r * 1.35 : r);
+    c.setAttribute('fill', pipFill);
+    g.appendChild(c);
+  }
+}
+
+/* ================= rendering ================= */
+const $ = id => document.getElementById(id);
+
+function renderBoard(highlight) {
+  const svg = $('board');
+  svg.setAttribute('width', B.w * CELL + PAD * 2);
+  svg.setAttribute('height', B.h * CELL + PAD * 2);
+  svg.setAttribute('viewBox', '0 0 ' + (B.w * CELL + PAD * 2) + ' ' + (B.h * CELL + PAD * 2));
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const bgr = document.createElementNS(SVGNS, 'rect');
+  bgr.setAttribute('x', 0); bgr.setAttribute('y', 0);
+  bgr.setAttribute('width', B.w * CELL + PAD * 2); bgr.setAttribute('height', B.h * CELL + PAD * 2);
+  bgr.setAttribute('rx', 14); bgr.setAttribute('fill', 'var(--panel)');
+  svg.appendChild(bgr);
+  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
+    const dot = document.createElementNS(SVGNS, 'circle');
+    dot.setAttribute('cx', PAD + x * CELL + CELL / 2);
+    dot.setAttribute('cy', PAD + y * CELL + CELL / 2);
+    dot.setAttribute('r', 1.4);
+    dot.setAttribute('fill', 'var(--faint)');
+    svg.appendChild(dot);
+  }
+  const legal = highlight ? AI.legalCells(board, B) : [];
+  for (const c of legal) {
+    const r = document.createElementNS(SVGNS, 'rect');
+    r.setAttribute('x', PAD + c.x * CELL + 4); r.setAttribute('y', PAD + c.y * CELL + 4);
+    r.setAttribute('width', CELL - 8); r.setAttribute('height', CELL - 8);
+    r.setAttribute('rx', 8);
+    r.setAttribute('fill', 'var(--ivory)'); r.setAttribute('fill-opacity', '0.06');
+    r.setAttribute('stroke', 'var(--ivory)'); r.setAttribute('stroke-opacity', '0.4');
+    r.setAttribute('stroke-width', 1); r.setAttribute('stroke-dasharray', '4 3');
+    r.style.cursor = 'pointer';
+    r.addEventListener('click', () => onCellTap(c.x, c.y));
+    svg.appendChild(r);
+  }
+  for (const [k, v] of board) {
+    const [x, y] = k.split(',').map(Number);
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('data-cell', k);
+    drawFace(g, PAD + x * CELL + 3, PAD + y * CELL + 3, CELL - 6, v);
+    svg.appendChild(g);
+  }
+}
+
+function renderHand() {
+  const row = $('hand-row');
+  row.innerHTML = '';
+  const showFor = (mode === 'cpu') ? 0 : turn;
+  const hand = hands[showFor];
+  hand.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'hcard' + (i === selIdx ? ' sel' : '');
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 60 60');
+    const g = document.createElementNS(SVGNS, 'g');
+    drawFace(g, 2, 2, 56, v);
+    svg.appendChild(g);
+    d.appendChild(svg);
+    if (!busy && !gameOver && !(mode === 'cpu' && turn === 1)) {
+      d.addEventListener('click', () => {
+        selIdx = (selIdx === i) ? -1 : i;
+        renderHand(); renderBoard(selIdx >= 0);
+      });
+    }
+    row.appendChild(d);
+  });
+}
+
+function renderScores() {
+  for (const i of [0, 1]) {
+    $('who-' + i).textContent = playerName(i);
+    $('pts-' + i).textContent = scores[i];
+    $('ptl-' + i).textContent = T().pts;
+    const dv = $('dice-' + i);
+    dv.innerHTML = '';
+    for (let d = 0; d < diceWon[i]; d++) {
+      const m = document.createElement('span');
+      m.className = 'mini-die';
+      dv.appendChild(m);
+    }
+    $('chip-' + i).classList.toggle('turn', turn === i && !gameOver);
+  }
+  $('deck-info').textContent = T().deckInfo(deck.length);
+}
+
+function renderAll() { renderScores(); renderBoard(selIdx >= 0); renderHand(); }
+
+function setStatusHTML(html) { $('status-text').innerHTML = html; }
+
+/* ================= roll animation ================= */
+function popText(text, clientX, clientY) {
+  const el = document.createElement('div');
+  el.className = 'pop';
+  el.textContent = text;
+  el.style.left = clientX + 'px'; el.style.top = clientY + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+}
+
+function animateRoll(comp, done) {
+  const svg = $('board');
+  const svgRect = svg.getBoundingClientRect();
+  const hls = new Map();
+  comp.keys.forEach((k, i) => {
+    const [x, y] = k.split(',').map(Number);
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'roll-hl');
+    const r = document.createElementNS(SVGNS, 'rect');
+    r.setAttribute('x', PAD + x * CELL + 2); r.setAttribute('y', PAD + y * CELL + 2);
+    r.setAttribute('width', CELL - 4); r.setAttribute('height', CELL - 4);
+    r.setAttribute('rx', 9);
+    r.setAttribute('fill', 'none');
+    r.setAttribute('stroke', 'var(--shu)'); r.setAttribute('stroke-width', 2);
+    g.appendChild(r);
+    const bv = comp.assign && comp.assign.get(k);
+    if (bv !== undefined && board.get(k) === 0) {
+      const s = CELL - 6, px0 = PAD + x * CELL + 3, py0 = PAD + y * CELL + 3;
+      for (const [ppx, ppy] of PIPS[bv]) {
+        const c = document.createElementNS(SVGNS, 'circle');
+        c.setAttribute('cx', px0 + ppx * s); c.setAttribute('cy', py0 + ppy * s);
+        c.setAttribute('r', s * .09);
+        c.setAttribute('fill', 'var(--shu)');
+        g.appendChild(c);
+      }
+    }
+    svg.appendChild(g);
+    hls.set(k, g);
+  });
+  const mid = comp.keys[3].split(',').map(Number);
+  popText('+' + comp.points, svgRect.left + PAD + (mid[0] + .5) * CELL, svgRect.top + PAD + (mid[1] + .5) * CELL);
+  const STAG = 95, HOLD = 820;
+  comp.keys.forEach((k, i) => {
+    setTimeout(() => {
+      const g = svg.querySelector('[data-cell="' + k + '"]');
+      const h = hls.get(k);
+      for (const t of [g, h]) {
+        if (!t) continue;
+        t.style.transition = 'opacity .35s';
+        t.style.opacity = '0';
+      }
+    }, HOLD + i * STAG);
+  });
+  setTimeout(done, HOLD + 6 * STAG + 420);
+}
+
+/* ================= game flow ================= */
+function poolFor(player) {
+  const pool = new Map();
+  for (const v of deck) pool.set(v, (pool.get(v) || 0) + 1);
+  for (const v of hands[1 - player]) pool.set(v, (pool.get(v) || 0) + 1);
+  return pool;
+}
+
+function placeCard(player, hi, x, y, then) {
+  const v = hands[player][hi];
+  hands[player].splice(hi, 1);
+  const k = ck(x, y);
+  board.set(k, v);
+  if (deck.length) hands[player].push(deck.pop());
+  selIdx = -1;
+  renderScores(); renderBoard(false); renderHand();
+  const comps = findCompletions(board, k);
+  if (comps.length) {
+    busy = true;
+    const comp = comps[0];
+    let msg = T().folded(playerName(player), comp.points);
+    const bonuses = [];
+    if (comp.blanks === 0) bonuses.push(T().bonusNoBlank);
+    if (comp.straight) bonuses.push(T().bonusStraight);
+    if (bonuses.length) msg += ' <small style="color:var(--dim)">(' + bonuses.join('・') + ')</small>';
+    setStatusHTML(msg);
+    animateRoll(comp, () => {
+      scores[player] += comp.points;
+      diceWon[player]++;
+      for (const kk of comp.keys) board.delete(kk);
+      renderAll();
+      then(true);
+    });
+  } else {
+    then(false);
+  }
+}
+
+function nextTurn() {
+  if (gameOver) return;
+  if (hands[0].length === 0 && hands[1].length === 0) { endGame(); return; }
+  let next = 1 - turn;
+  let passes = 0;
+  while (passes < 2) {
+    if (hands[next].length === 0) { next = 1 - next; passes++; continue; }
+    if (AI.legalCells(board, B).length === 0) { endGame(); return; }
+    break;
+  }
+  if (passes >= 2) { endGame(); return; }
+  turn = next;
+  renderScores();
+  if (mode === 'cpu' && turn === 1) {
+    busy = true;
+    setStatusHTML(T().statusThinking);
+    renderHand();
+    setTimeout(cpuMove, 380);
+  } else {
+    busy = false;
+    selIdx = -1;
+    setStatusHTML(mode === 'cpu' ? T().statusYourTurn : T().statusTurnOf(playerName(turn)));
+    renderBoard(false); renderHand();
+  }
+}
+
+function cpuMove() {
+  const mv = AI.aiChooseMove(board, hands[1], poolFor(1), B);
+  if (!mv) {
+    setStatusHTML(T().statusPass(playerName(1)));
+    nextTurn();
+    return;
+  }
+  placeCard(1, mv.hi, mv.cell.x, mv.cell.y, folded => {
+    if (!folded) setStatusHTML(T().statusCpuPlaced);
+    busy = false;
+    nextTurn();
+  });
+}
+
+function onCellTap(x, y) {
+  if (busy || gameOver) return;
+  if (mode === 'cpu' && turn === 1) return;
+  if (selIdx < 0) { setStatusHTML(T().statusPickFirst); return; }
+  busy = true;
+  placeCard(turn, selIdx, x, y, () => {
+    busy = false;
+    nextTurn();
+  });
+}
+
+function endGame() {
+  gameOver = true; busy = false;
+  renderAll();
+  const [pa, pb] = scores;
+  let title;
+  if (mode === 'cpu') title = pa > pb ? T().resultWin : pa < pb ? T().resultLose : T().resultDraw;
+  else title = pa > pb ? T().resultWinP(playerName(0)) : pa < pb ? T().resultWinP(playerName(1)) : T().resultDraw;
+  $('result-title').textContent = title;
+  $('result-detail').innerHTML = T().resultDetail(
+    playerName(0), playerName(1), pa, pb, diceWon[0], diceWon[1]);
+  $('result-modal').classList.remove('hidden');
+}
+
+/* ================= path figure for rules ================= */
+function pathFigSVG() {
+  const s = 34, g = 2;
+  const cellsXY = [[0, 0, 1], [1, 0, 2], [1, 1, 3], [2, 1, 4], [2, 2, 5], [3, 2, 6]];
+  let inner = '';
+  const pts = [];
+  for (const [x, y, v] of cellsXY) {
+    const px = x * (s + g), py = y * (s + g);
+    pts.push((px + s / 2) + ',' + (py + s / 2));
+    inner += '<rect x="' + px + '" y="' + py + '" width="' + s + '" height="' + s + '" rx="6" fill="var(--card)" stroke="var(--card-edge)"/>';
+  }
+  inner += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--shu)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.7"/>';
+  for (const [x, y, v] of cellsXY) {
+    const px = x * (s + g), py = y * (s + g);
+    const pip = v === 1 ? 'var(--shu)' : 'var(--ivory)';
+    for (const [ppx, ppy] of PIPS[v]) {
+      inner += '<circle cx="' + (px + ppx * s) + '" cy="' + (py + ppy * s) + '" r="' + (v === 1 ? 4 : 3) + '" fill="' + pip + '"/>';
+    }
+  }
+  return '<svg width="' + (4 * (s + g)) + '" height="' + (3 * (s + g)) + '" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+}
+
+/* ================= language / ui wiring ================= */
+function applyLang() {
+  document.documentElement.lang = lang;
+  $('btn-lang').textContent = T().langBtn;
+  $('btn-rules').textContent = T().rules;
+  $('btn-new').textContent = T().newgame;
+  $('btn-rules-close').textContent = T().close;
+  $('btn-again').textContent = T().again;
+  $('btn-mode-cpu').textContent = T().modeCpu;
+  $('btn-mode-2p').textContent = T().mode2p;
+  $('mode-tag').textContent = T().modeTag;
+  $('rules-body').innerHTML = T().rulesHTML.replace('__PATHFIG__', pathFigSVG());
+  renderScores();
+}
+
+$('btn-lang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; applyLang(); });
+$('btn-rules').addEventListener('click', () => $('rules-modal').classList.remove('hidden'));
+$('btn-rules-close').addEventListener('click', () => $('rules-modal').classList.add('hidden'));
+$('btn-new').addEventListener('click', () => { $('result-modal').classList.add('hidden'); $('mode-modal').classList.remove('hidden'); });
+$('btn-again').addEventListener('click', () => { $('result-modal').classList.add('hidden'); $('mode-modal').classList.remove('hidden'); });
+$('btn-mode-cpu').addEventListener('click', () => { mode = 'cpu'; $('mode-modal').classList.add('hidden'); newGame(); });
+$('btn-mode-2p').addEventListener('click', () => { mode = '2p'; $('mode-modal').classList.add('hidden'); newGame(); });
+
+newGame();
+applyLang();
+$('mode-modal').classList.remove('hidden');
+</script>
+</body>
+</html>
