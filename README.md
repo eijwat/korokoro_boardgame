@@ -1,4 +1,4 @@
-# KOROKORO ころころ
+# KOROKORO Boardgame ころころ
 
 **Chain the pips. Roll the die.**
 
